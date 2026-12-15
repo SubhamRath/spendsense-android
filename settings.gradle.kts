@@ -16,3 +16,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "SpendSense"
 include(":app")
+include(":wallet")

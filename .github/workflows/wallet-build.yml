@@ -1,0 +1,57 @@
+name: Build Smart Wallet APK
+
+on:
+  push:
+    branches:
+      - wallet-mvp
+    paths:
+      - "wallet/**"
+      - "settings.gradle.kts"
+      - ".github/workflows/wallet-build.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-wallet:
+    runs-on: ubuntu-latest
+    env:
+      ANDROID_HOME: /usr/local/lib/android/sdk
+      ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Install Android SDK packages
+        shell: bash
+        run: |
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$SDKMANAGER" ]; then
+            SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | head -n 1)"
+          fi
+          test -x "$SDKMANAGER"
+          yes | "$SDKMANAGER" --licenses >/dev/null || true
+          "$SDKMANAGER" "platform-tools" "platforms;android-37" "build-tools;36.0.0"
+
+      - name: Set up Gradle 9.6.0
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: "9.6.0"
+
+      - name: Build wallet debug APK
+        run: gradle :wallet:assembleDebug --no-daemon
+
+      - name: Upload wallet APK
+        uses: actions/upload-artifact@v6
+        with:
+          name: smart-wallet-debug-apk
+          path: wallet/build/outputs/apk/debug/wallet-debug.apk
+          if-no-files-found: error
